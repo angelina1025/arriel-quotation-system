@@ -1,0 +1,1067 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>璦璃爾工作室 | 頂級報價系統</title>
+    <!-- 載入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 載入 React 和 ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <!-- 載入 Babel -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <!-- 載入字體 -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&family=Noto+Serif+TC:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        /* 全局字體設定 */
+        body {
+            font-family: 'Noto Serif TC', serif;
+            background-color: #e0e0e0;
+            color: #2c2c2c;
+        }
+        .font-sans-tc {
+            font-family: 'Noto Sans TC', sans-serif;
+        }
+
+        /* 螢幕顯示用的金色漸層 */
+        .gold-gradient-bg {
+            background: linear-gradient(90deg, #DA9532 0%, #B67B38 40%, #8B5E3C 70%, #5D4037 100%);
+        }
+        .gold-gradient-text {
+            background: linear-gradient(90deg, #DA9532 0%, #B67B38 40%, #8B5E3C 70%, #5D4037 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            color: transparent;
+        }
+
+        /* 圓角標題列 */
+        .rounded-header {
+            border-radius: 6px;
+            overflow: hidden;
+        }
+        .rounded-header th:first-child {
+            border-top-left-radius: 6px;
+            border-bottom-left-radius: 6px;
+        }
+        .rounded-header th:last-child {
+            border-top-right-radius: 6px;
+            border-bottom-right-radius: 6px;
+        }
+
+        /* 互動樣式 */
+        .editable-area {
+            position: relative;
+            border-bottom: 1px solid transparent;
+            transition: all 0.2s ease;
+        }
+        .editable-area:hover {
+            border-bottom-color: rgba(182, 123, 56, 0.3);
+            background-color: rgba(182, 123, 56, 0.05);
+        }
+        .editable-area:focus-within {
+            border-bottom-color: #8B5E3C;
+            background-color: white;
+        }
+
+        .ghost-input {
+            width: 100%;
+            background: transparent;
+            border: none;
+            outline: none;
+            color: inherit;
+            font-family: inherit;
+            font-size: inherit;
+            font-weight: inherit;
+            text-align: inherit;
+            padding: 0;
+            margin: 0;
+            resize: none;
+        }
+        .ghost-input::placeholder {
+            color: #ddd;
+            font-weight: 300;
+            font-style: italic;
+        }
+
+        /* 懸浮控制項 */
+        .hover-controls {
+            opacity: 0;
+            transition: opacity 0.2s ease-in-out;
+        }
+        tr:hover .hover-controls,
+        .group:hover .hover-controls {
+            opacity: 1;
+        }
+
+        /* 欄位寬度調整 */
+        .col-resizer {
+            position: absolute;
+            right: -2px;
+            top: 0;
+            bottom: 0;
+            width: 4px;
+            cursor: col-resize;
+            user-select: none;
+            z-index: 10;
+            opacity: 0;
+            transition: opacity 0.2s;
+            background-color: rgba(255,255,255,0.3);
+        }
+        th:hover .col-resizer {
+            opacity: 1;
+        }
+
+        /* --- 列印專用設定 (黑白美學優化) --- */
+        @media print {
+            @page {
+                size: A4;
+                margin: 0;
+            }
+            body {
+                background: white;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+                color: black !important;
+            }
+            .no-print, .hover-controls, .col-resizer, .top-bar, .action-btn {
+                display: none !important;
+            }
+            .editable-area {
+                border: none !important;
+                background: transparent !important;
+            }
+            .a4-page {
+                box-shadow: none !important;
+                margin: 0 !important;
+                break-after: page;
+                page-break-after: always;
+                min-height: 297mm;
+                height: auto;
+                padding: 15mm !important;
+                border: none !important;
+            }
+            .a4-page:last-child {
+                break-after: auto;
+            }
+
+            /* 強制轉為黑白/高對比 */
+            .gold-gradient-bg {
+                background: black !important; /* 標題列轉全黑 */
+            }
+            .gold-gradient-text {
+                background: none !important;
+                -webkit-text-fill-color: black !important;
+                color: black !important;
+            }
+
+            /* 文字顏色校正 */
+            .text-white-print {
+                color: white !important;
+                -webkit-text-fill-color: white !important;
+            }
+            .text-gray-400, .text-gray-500, .text-gray-600 {
+                color: #333 !important; /* 淺灰轉深灰，避免印不清楚 */
+            }
+            .text-[#966126], .text-[#C5882B], .text-[#8B5E3C] {
+                color: black !important; /* 金色文字轉全黑 */
+            }
+
+            /* 邊框與背景校正 */
+            .bg-print-gray {
+                background-color: transparent !important; /* 移除淺灰背景 */
+                border: 1px solid #000 !important; /* 改用黑框 */
+            }
+            .border-l-4 {
+                border-left-color: black !important;
+            }
+            .border-dashed {
+                border-style: solid !important; /* 虛線轉實線，較清晰 */
+                border-color: #000 !important;
+            }
+
+            /* 表格表頭 */
+            thead tr {
+                background-color: #000 !important;
+                color: white !important;
+            }
+
+            /* 輸入框內容 */
+            input, textarea {
+                color: black !important;
+            }
+        }
+
+        .a4-page {
+            width: 210mm;
+            min-height: 297mm;
+            background: white;
+            position: relative;
+            margin: 30px auto;
+            box-sizing: border-box;
+            padding: 15mm;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+        }
+
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background-color: #bbb;
+            border-radius: 3px;
+        }
+    </style>
+</head>
+<body class="h-screen flex flex-col overflow-hidden">
+
+    <div id="root" class="flex-1 flex flex-col h-full"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef, useMemo } = React;
+
+        // --- SVG 圖示 ---
+        const Icons = {
+            Printer: () => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>,
+            Upload: () => <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>,
+            Trash: () => <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>,
+            Plus: () => <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>,
+            Drag: () => <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#999" strokeWidth="2" className="cursor-grab"><circle cx="9" cy="12" r="1"/><circle cx="9" cy="5" r="1"/><circle cx="9" cy="19" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="5" r="1"/><circle cx="15" cy="19" r="1"/></svg>,
+            Check: () => <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><polyline points="20 6 9 17 4 12"/></svg>,
+            Lock: () => <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+        };
+
+        const numberToChinese = (num) => {
+            if (!num || isNaN(num)) return '零 元整';
+            const digits = ['零', '壹', '貳', '參', '肆', '伍', '陸', '柒', '捌', '玖'];
+            const units = ['', '拾', '佰', '仟', '萬', '拾', '佰', '仟', '億'];
+            const n = Math.floor(num);
+            const str = n.toString();
+            let result = '';
+            let zero = false;
+            for (let i = 0; i < str.length; i++) {
+                const d = parseInt(str[i]);
+                const u = units[str.length - 1 - i];
+                if (d === 0) {
+                    zero = true;
+                } else {
+                    if (zero) { result += digits[0]; zero = false; }
+                    result += digits[d] + u;
+                }
+            }
+            if (result === '') result = digits[0];
+            return result + ' 元整';
+        };
+
+        // --- 優雅的編輯元件 (修正高度自動調整) ---
+        const EditableText = ({ value, onChange, className = "", placeholder = " ", multiline = false, align = "left", style = {} }) => {
+            const textareaRef = useRef(null);
+
+            // 自動調整高度
+            const adjustHeight = () => {
+                if (textareaRef.current) {
+                    textareaRef.current.style.height = 'auto';
+                    textareaRef.current.style.height = textareaRef.current.scrollHeight + 'px';
+                }
+            };
+
+            // 監聽 value 和 multiline 變化來調整高度
+            useEffect(() => {
+                if (multiline) {
+                    adjustHeight();
+                }
+            }, [value, multiline]);
+
+            const handleInput = (e) => {
+                onChange(e.target.value);
+            };
+
+            if (multiline) {
+                return (
+                    <div className={`editable-area ${className}`} style={style}>
+                        <textarea
+                            ref={textareaRef}
+                            value={value}
+                            onChange={handleInput}
+                            placeholder={placeholder}
+                            rows={1}
+                            className={`ghost-input block w-full overflow-hidden`}
+                            style={{ textAlign: align }}
+                        />
+                    </div>
+                );
+            }
+
+            return (
+                <div className={`editable-area ${className}`} style={style}>
+                    <input
+                        type="text"
+                        value={value}
+                        onChange={(e) => onChange(e.target.value)}
+                        placeholder={placeholder}
+                        className={`ghost-input`}
+                        style={{ textAlign: align }}
+                    />
+                </div>
+            );
+        };
+
+        const ITEMS_PER_PAGE = 12;
+
+        // 預設條款
+        const QUOTATION_NOTES = `1. 一律付清款項後開始設計，工作天數視設計項目而定。
+2. 草圖確認之後即上色精稿，圖檔精稿可微調2次，超過需負擔額外修改費用。
+3. 本專案著作財產權歸屬客戶，唯客戶款項未付清前，著作權、所有權等相關權利仍歸屬本團隊。
+4. 本報價單經客戶簽回，效力等同合約。`;
+
+        // 加上編號的出貨單條款
+        const DELIVERY_NOTES = `1. 本單據為「交貨與簽收確認單」，簽署後視同貨品已完整點交完成。
+2. 客戶請於簽收時立即確認「品項、數量、外觀」，簽收後恕不接受數量短缺之異議。
+3. 印刷品屬客製化商品，經簽收後恕不退貨、退款。
+4. 若為代收貨款或未結清款項，本單不等同清償證明，實際收款以本公司財務紀錄為準。
+5. 本公司不負責貨品交付後之保管不當、二次運送損壞責任。`;
+
+        // --- 登入元件 ---
+        const LoginScreen = ({ onLogin }) => {
+            const [username, setUsername] = useState("");
+            const [password, setPassword] = useState("");
+            const [error, setError] = useState("");
+
+            const handleSubmit = (e) => {
+                e.preventDefault();
+                if (username === "artemis19981025@gmail.com" && password === "artemis19981025") {
+                    onLogin();
+                } else {
+                    setError("帳號或密碼錯誤");
+                }
+            };
+
+            return (
+                <div className="h-screen flex items-center justify-center bg-[#e0e0e0] font-sans-tc">
+                    <div className="bg-white p-8 rounded-lg shadow-xl w-96 border-t-4 border-[#C5882B]">
+                        <div className="text-center mb-8">
+                            <div className="w-16 h-16 bg-[#2c2c2c] rounded-full flex items-center justify-center mx-auto mb-4 shadow-md">
+                                <Icons.Lock />
+                            </div>
+                            <h2 className="text-2xl font-serif font-bold text-[#966126] tracking-widest">璦璃爾工作室</h2>
+                            <p className="text-xs text-gray-400 mt-2 tracking-wider">系統登入 (System Login)</p>
+                        </div>
+                        <form onSubmit={handleSubmit} className="space-y-6">
+                            <div>
+                                <label className="block text-xs font-bold text-gray-500 mb-1">帳號 (Email)</label>
+                                <input
+                                    type="email"
+                                    value={username}
+                                    onChange={(e) => setUsername(e.target.value)}
+                                    className="w-full px-3 py-2 border border-gray-300 rounded focus:outline-none focus:border-[#C5882B] transition"
+                                    placeholder="輸入帳號"
+                                />
+                            </div>
+                            <div>
+                                <label className="block text-xs font-bold text-gray-500 mb-1">密碼 (Password)</label>
+                                <input
+                                    type="password"
+                                    value={password}
+                                    onChange={(e) => setPassword(e.target.value)}
+                                    className="w-full px-3 py-2 border border-gray-300 rounded focus:outline-none focus:border-[#C5882B] transition"
+                                    placeholder="輸入密碼"
+                                />
+                            </div>
+                            {error && <div className="text-red-500 text-xs text-center font-bold">{error}</div>}
+                            <button
+                                type="submit"
+                                className="w-full gold-gradient-bg text-white font-bold py-2 px-4 rounded hover:opacity-90 transition tracking-widest"
+                            >
+                                登入系統
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            );
+        };
+
+        function App() {
+            const [isLoggedIn, setIsLoggedIn] = useState(false);
+            const [docType, setDocType] = useState('quotation');
+            const [logo, setLogo] = useState(null);
+            const [isTaxable, setIsTaxable] = useState(false);
+
+            // 收款狀態 (出貨單專用)
+            const [paymentStatus, setPaymentStatus] = useState({
+                isFullPaid: false,
+                isBalancePaid: false,
+                balanceAmount: "", // 新增：尾款金額
+                paidDate: ""
+            });
+
+            // 簽收狀態 (出貨單專用)
+            const [signOffStatus, setSignOffStatus] = useState({
+                checkedOK: false,
+                signDate: ""
+            });
+
+            const [seller, setSeller] = useState({
+                name: "璦璃爾工作室",
+                phone: "0916677703",
+                address: "高雄市小港區復華路76巷17號",
+            });
+
+            const [clientFields, setClientFields] = useState([
+                { id: 1, label: "客戶寶號", value: "", isDefault: true },
+                { id: 2, label: "聯絡人", value: "", isDefault: true },
+                { id: 3, label: "客戶電話", value: "", isDefault: true },
+                { id: 4, label: "地址", value: "", isDefault: true },
+                { id: 5, label: "統一編號", value: "", isDefault: true },
+            ]);
+
+            const [docInfo, setDocInfo] = useState({
+                numberLabel: "單據編號",
+                numberValue: "QT-" + new Date().getFullYear() + "0088",
+                dateLabel: "報價日期",
+                dateValue: new Date().toISOString().split('T')[0],
+                validLabel: "有效日期",
+                validValue: new Date(new Date().setDate(new Date().getDate() + 30)).toISOString().split('T')[0],
+                extraLabel: "",
+                extraValue: ""
+            });
+
+            const [tableHeaders, setTableHeaders] = useState({
+                no: "序號",
+                name: "品名 / 規格",
+                qty: "數量",
+                unit: "單位",
+                price: "單價",
+                amount: "金額",
+                note: "備註"
+            });
+
+            const [colWidths, setColWidths] = useState({
+                no: 40,
+                name: 240,
+                qty: 50,
+                unit: 50,
+                price: 90,
+                amount: 100,
+                note: 110
+            });
+
+            const [items, setItems] = useState([
+                { id: 1, name: "", unit: "式", qty: 1, price: 0, note: "" }
+            ]);
+
+            const [footer, setFooter] = useState({
+                bankName: "中國信託 (822)",
+                bankAccount: "1965-4022-9514",
+                accountName: "李玟瑤",
+                notesTitle: "注意事項",
+                notes: QUOTATION_NOTES,
+                contactPerson: "李玟瑤 0916677703",
+                email: "ariel@example.com"
+            });
+
+            const draggedItem = useRef(null);
+            const draggedOverItem = useRef(null);
+            const resizingRef = useRef(null);
+
+            // 切換單據類型邏輯
+            const handleDocTypeChange = (type) => {
+                setDocType(type);
+                if (type === 'quotation') {
+                    setDocInfo(prev => ({
+                        ...prev,
+                        numberLabel: "報價單號",
+                        dateLabel: "報價日期",
+                        validLabel: "有效日期",
+                        validValue: new Date(new Date().setDate(new Date().getDate() + 30)).toISOString().split('T')[0],
+                        extraLabel: "",
+                        extraValue: ""
+                    }));
+                    setClientFields(prev => prev.map(f => f.id === 4 ? { ...f, label: "地址" } : f));
+                    setTableHeaders(prev => ({...prev, name: "品名 / 規格"}));
+                    setFooter(prev => ({...prev, notes: QUOTATION_NOTES}));
+                } else {
+                    setDocInfo(prev => ({
+                        ...prev,
+                        numberLabel: "出貨單號",
+                        dateLabel: "出貨日期",
+                        validLabel: "承辦業務",
+                        validValue: "李玟瑤",
+                        extraLabel: "物流單位",
+                        extraValue: "自送"
+                    }));
+                    setClientFields(prev => prev.map(f => f.id === 4 ? { ...f, label: "收貨地址" } : f));
+                    setTableHeaders(prev => ({...prev, name: "品名 / 規格 / 印刷 / 加工"}));
+                    setFooter(prev => ({...prev, notes: DELIVERY_NOTES}));
+                }
+            };
+
+            const handleLogoUpload = (e) => {
+                const file = e.target.files[0];
+                if (file) {
+                    const reader = new FileReader();
+                    reader.onloadend = () => setLogo(reader.result);
+                    reader.readAsDataURL(file);
+                }
+            };
+
+            const updateClientField = (id, key, val) => setClientFields(prev => prev.map(f => f.id === id ? {...f, [key]: val} : f));
+            const addClientField = () => setClientFields(prev => [...prev, { id: Date.now(), label: "新欄位", value: "", isDefault: false }]);
+            const removeClientField = (id) => setClientFields(prev => prev.filter(f => f.id !== id));
+
+            const onDragStart = (e, index) => { draggedItem.current = index; e.dataTransfer.effectAllowed = "move"; };
+            const onDragEnter = (e, index) => {
+                draggedOverItem.current = index;
+                const newFields = [...clientFields];
+                const draggedIdx = draggedItem.current;
+                const draggedOverIdx = draggedOverItem.current;
+                if (draggedIdx === null || draggedIdx === draggedOverIdx) return;
+                const draggedField = newFields[draggedIdx];
+                newFields.splice(draggedIdx, 1);
+                newFields.splice(draggedOverIdx, 0, draggedField);
+                draggedItem.current = draggedOverIdx;
+                setClientFields(newFields);
+            };
+            const onDragEnd = () => { draggedItem.current = null; draggedOverItem.current = null; };
+
+            const updateItem = (id, key, val) => setItems(prev => prev.map(i => i.id === id ? {...i, [key]: val} : i));
+            const addItem = () => setItems(prev => [...prev, { id: Date.now(), name: "", unit: "式", qty: 1, price: 0, note: "" }]);
+            const removeItem = (id) => setItems(prev => prev.filter(i => i.id !== id));
+
+            const onItemDragStart = (e, index) => { draggedItem.current = index; e.dataTransfer.effectAllowed = "move"; };
+            const onItemDragEnter = (e, index) => {
+                draggedOverItem.current = index;
+                const newItems = [...items];
+                const draggedIdx = draggedItem.current;
+                const draggedOverIdx = draggedOverItem.current;
+                if (draggedIdx === null || draggedIdx === draggedOverIdx) return;
+                const draggedRow = newItems[draggedIdx];
+                newItems.splice(draggedIdx, 1);
+                newItems.splice(draggedOverIdx, 0, draggedRow);
+                draggedItem.current = draggedOverIdx;
+                setItems(newItems);
+            };
+
+            const startResize = (e, key) => {
+                e.preventDefault();
+                resizingRef.current = { key, startX: e.clientX, startWidth: colWidths[key] };
+                document.addEventListener('mousemove', onResize);
+                document.addEventListener('mouseup', stopResize);
+            };
+            const onResize = (e) => {
+                if (!resizingRef.current) return;
+                const { key, startX, startWidth } = resizingRef.current;
+                const newWidth = Math.max(30, startWidth + (e.clientX - startX));
+                setColWidths(prev => ({ ...prev, [key]: newWidth }));
+            };
+            const stopResize = () => {
+                resizingRef.current = null;
+                document.removeEventListener('mousemove', onResize);
+                document.removeEventListener('mouseup', stopResize);
+            };
+
+            const calculateTotal = () => {
+                const subtotal = Math.round(items.reduce((sum, item) => sum + (item.qty * item.price), 0));
+                const tax = isTaxable ? Math.round(subtotal * 0.05) : 0;
+                const total = subtotal + tax;
+                return { subtotal, tax, total };
+            };
+            const { subtotal, tax, total } = calculateTotal();
+
+            const pages = useMemo(() => {
+                const chunks = [];
+                for (let i = 0; i < items.length; i += ITEMS_PER_PAGE) {
+                    chunks.push(items.slice(i, i + ITEMS_PER_PAGE));
+                }
+                return chunks.length > 0 ? chunks : [[]];
+            }, [items]);
+
+            // 如果未登入，顯示登入畫面
+            if (!isLoggedIn) {
+                return <LoginScreen onLogin={() => setIsLoggedIn(true)} />;
+            }
+
+            return (
+                <div className="h-full flex flex-col font-sans-tc overflow-hidden">
+
+                    {/* 頂部控制列 */}
+                    <div className="h-14 bg-[#2c2c2c] text-white flex items-center justify-between px-6 z-50 no-print shadow-md shrink-0">
+                        <div className="flex items-center gap-6">
+                            <span className="font-serif font-bold tracking-widest text-lg">璦璃爾設計</span>
+                            <div className="flex gap-2 text-xs">
+                                <button onClick={() => handleDocTypeChange('quotation')} className={`px-4 py-1.5 rounded transition ${docType === 'quotation' ? 'bg-[#C5882B] text-white' : 'bg-gray-700 text-gray-300 hover:bg-gray-600'}`}>報價單</button>
+                                <button onClick={() => handleDocTypeChange('delivery')} className={`px-4 py-1.5 rounded transition ${docType === 'delivery' ? 'bg-[#C5882B] text-white' : 'bg-gray-700 text-gray-300 hover:bg-gray-600'}`}>出貨單</button>
+                            </div>
+                        </div>
+                        <div className="text-[11px] text-gray-400 font-sans-tc hidden md:block opacity-70">
+                            小提示：點擊文字可編輯、拖曳邊框調整寬度
+                        </div>
+                        <button onClick={() => window.print()} className="bg-white hover:bg-gray-100 text-black px-5 py-1.5 rounded text-xs font-bold tracking-widest transition flex items-center gap-2">
+                            <Icons.Printer /> 列印 / PDF
+                        </button>
+                    </div>
+
+                    {/* 主畫布區 */}
+                    <div className="flex-1 overflow-y-auto custom-scrollbar bg-[#d8d8d8] p-8 flex flex-col items-center print:p-0 print:bg-white print:overflow-visible">
+
+                        {pages.map((pageItems, pageIndex) => {
+                            const isLastPage = pageIndex === pages.length - 1;
+
+                            return (
+                                <div key={pageIndex} className="a4-page relative overflow-hidden">
+
+                                    {/* 浮水印 */}
+                                    {logo && (
+                                        <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-0">
+                                            <img src={logo} className="w-[70%] opacity-[0.08] grayscale transform -rotate-12" />
+                                        </div>
+                                    )}
+
+                                    {/* 頂部裝飾線 */}
+                                    <div className="absolute top-0 left-0 w-full h-[6px] gold-gradient-bg"></div>
+
+                                    {/* 內容層 */}
+                                    <div className="relative z-10 flex flex-col h-full">
+
+                                        {/* 頁首 */}
+                                        <div className="flex justify-between items-start mb-10">
+                                            <div className="w-1/2 relative group">
+                                                {/* LOGO */}
+                                                <div className="relative inline-block mb-3">
+                                                    {logo ? (
+                                                        <img src={logo} className="h-24 object-contain" />
+                                                    ) : (
+                                                        <div className="h-20 w-48 border border-dashed border-gray-300 flex flex-col items-center justify-center text-gray-400 rounded hover:border-[#8B5E3C] hover:text-[#8B5E3C] transition cursor-pointer">
+                                                            <Icons.Upload />
+                                                            <span className="text-[10px] mt-1 tracking-widest">上傳 LOGO</span>
+                                                        </div>
+                                                    )}
+                                                    <input type="file" accept="image/*" onChange={handleLogoUpload} className="absolute inset-0 opacity-0 cursor-pointer no-print" />
+                                                </div>
+
+                                                {/* 賣方資料 */}
+                                                <div className="space-y-0.5">
+                                                    <EditableText value={seller.name} onChange={(v) => setSeller({...seller, name: v})} className="font-serif text-2xl font-bold text-gray-900 tracking-wider" />
+                                                    <div className="text-xs text-gray-500 font-sans-tc tracking-wide flex flex-col gap-0.5">
+                                                        <EditableText value={seller.address} onChange={(v) => setSeller({...seller, address: v})} />
+                                                        <div className="flex items-center gap-1">
+                                                            <span className="shrink-0">TEL:</span>
+                                                            <EditableText value={seller.phone} onChange={(v) => setSeller({...seller, phone: v})} />
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            <div className="w-1/2 text-right pt-4">
+                                                <h1 className="font-serif text-5xl font-light mb-6 tracking-[0.15em] gold-gradient-text">
+                                                    {docType === 'quotation' ? '報價單' : '出貨單'}
+                                                </h1>
+
+                                                {/* 單據資訊 (自動切換) */}
+                                                <div className="inline-block text-left min-w-[240px] space-y-2">
+                                                    <div className="flex justify-between border-b border-gray-200 py-1">
+                                                        <EditableText value={docInfo.numberLabel} onChange={(v)=>setDocInfo({...docInfo, numberLabel: v})} className="text-xs text-gray-500 font-sans-tc w-20" />
+                                                        <EditableText value={docInfo.numberValue} onChange={(v)=>setDocInfo({...docInfo, numberValue: v})} align="right" className="font-serif font-bold text-sm text-gray-800" />
+                                                    </div>
+                                                    <div className="flex justify-between border-b border-gray-200 py-1">
+                                                        <EditableText value={docInfo.dateLabel} onChange={(v)=>setDocInfo({...docInfo, dateLabel: v})} className="text-xs text-gray-500 font-sans-tc w-20" />
+                                                        <EditableText value={docInfo.dateValue} onChange={(v)=>setDocInfo({...docInfo, dateValue: v})} align="right" className="font-serif text-sm text-gray-800" />
+                                                    </div>
+                                                    {/* 報價單顯示有效日期 / 出貨單顯示承辦業務 */}
+                                                    <div className="flex justify-between border-b border-gray-200 py-1">
+                                                        <EditableText value={docInfo.validLabel} onChange={(v)=>setDocInfo({...docInfo, validLabel: v})} className="text-xs text-gray-500 font-sans-tc w-20" />
+                                                        <EditableText value={docInfo.validValue} onChange={(v)=>setDocInfo({...docInfo, validValue: v})} align="right" className="font-serif text-sm text-gray-800" />
+                                                    </div>
+                                                    {/* 出貨單額外欄位 (物流/司機) */}
+                                                    {docType === 'delivery' && (
+                                                        <div className="flex justify-between border-b border-gray-200 py-1">
+                                                            <EditableText value={docInfo.extraLabel} onChange={(v)=>setDocInfo({...docInfo, extraLabel: v})} className="text-xs text-gray-500 font-sans-tc w-20" />
+                                                            <EditableText value={docInfo.extraValue} onChange={(v)=>setDocInfo({...docInfo, extraValue: v})} align="right" className="font-serif text-sm text-gray-800" />
+                                                        </div>
+                                                    )}
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        {/* 客戶資料區 (更緊湊設計) */}
+                                        {pageIndex === 0 && (
+                                            <div className="mb-6 relative group/section bg-print-gray bg-gray-50/50 p-4 rounded-sm border-l-4 border-[#C5882B]">
+                                                <button onClick={addClientField} className="absolute top-2 right-2 no-print text-[10px] text-[#C5882B] hover:bg-white px-2 py-1 rounded transition opacity-0 group-hover/section:opacity-100 flex items-center gap-1 shadow-sm">
+                                                    <Icons.Plus /> 新增欄位
+                                                </button>
+
+                                                <div className="grid grid-cols-2 gap-x-12 gap-y-1 text-sm font-sans-tc">
+                                                    {clientFields.map((field, idx) => (
+                                                        <div
+                                                            key={field.id}
+                                                            className={`flex items-start hover-controls-wrapper group/field ${idx >= 4 ? 'col-span-2' : ''}`}
+                                                            draggable
+                                                            onDragStart={(e) => onDragStart(e, idx)}
+                                                            onDragEnter={(e) => onDragEnter(e, idx)}
+                                                            onDragEnd={onDragEnd}
+                                                            onDragOver={(e) => e.preventDefault()}
+                                                        >
+                                                            {/* 隱形拖曳手把 */}
+                                                            <div className="w-5 -ml-5 flex items-center justify-center pt-1.5 hover-controls cursor-grab active:cursor-grabbing no-print absolute left-0">
+                                                                <Icons.Drag />
+                                                            </div>
+
+                                                            <div className="w-20 shrink-0 pt-1">
+                                                                <EditableText value={field.label} onChange={(v) => updateClientField(field.id, 'label', v)} className="text-gray-400 text-xs tracking-wider font-medium" />
+                                                            </div>
+
+                                                            <div className="flex-1 border-b border-gray-200/50 transition-colors pb-1 relative">
+                                                                <EditableText value={field.value} onChange={(v) => updateClientField(field.id, 'value', v)} className="font-medium text-gray-800" />
+
+                                                                {!field.isDefault && (
+                                                                    <button onClick={() => removeClientField(field.id)} className="absolute right-0 top-1 text-gray-300 hover:text-red-500 no-print hover-controls">
+                                                                        <Icons.Trash />
+                                                                    </button>
+                                                                )}
+                                                            </div>
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            </div>
+                                        )}
+
+                                        {/* 表格區 */}
+                                        <div className="flex-1">
+                                            <table className="w-full table-fixed">
+                                                <thead className="rounded-header">
+                                                    <tr className="gold-gradient-bg">
+                                                        <th className="w-6 no-print bg-transparent"></th>
+                                                        <th className="relative py-2.5 text-center text-[11px] font-bold text-white-print text-white tracking-widest" style={{width: colWidths.no}}>
+                                                            <EditableText value={tableHeaders.no} onChange={v => setTableHeaders(p=>({...p, no: v}))} align="center" className="font-bold text-white"/>
+                                                            <div className="col-resizer" onMouseDown={(e) => startResize(e, 'no')}></div>
+                                                        </th>
+                                                        <th className="relative py-2.5 text-left text-[11px] font-bold text-white-print text-white pl-3 tracking-widest" style={{width: colWidths.name}}>
+                                                            <EditableText value={tableHeaders.name} onChange={v => setTableHeaders(p=>({...p, name: v}))} className="font-bold text-white"/>
+                                                            <div className="col-resizer" onMouseDown={(e) => startResize(e, 'name')}></div>
+                                                        </th>
+                                                        <th className="relative py-2.5 text-right text-[11px] font-bold text-white-print text-white tracking-widest" style={{width: colWidths.qty}}>
+                                                            <EditableText value={tableHeaders.qty} onChange={v => setTableHeaders(p=>({...p, qty: v}))} align="right" className="font-bold text-white"/>
+                                                            <div className="col-resizer" onMouseDown={(e) => startResize(e, 'qty')}></div>
+                                                        </th>
+                                                        <th className="relative py-2.5 text-center text-[11px] font-bold text-white-print text-white tracking-widest" style={{width: colWidths.unit}}>
+                                                            <EditableText value={tableHeaders.unit} onChange={v => setTableHeaders(p=>({...p, unit: v}))} align="center" className="font-bold text-white"/>
+                                                            <div className="col-resizer" onMouseDown={(e) => startResize(e, 'unit')}></div>
+                                                        </th>
+                                                        <th className="relative py-2.5 text-right text-[11px] font-bold text-white-print text-white tracking-widest" style={{width: colWidths.price}}>
+                                                            <EditableText value={tableHeaders.price} onChange={v => setTableHeaders(p=>({...p, price: v}))} align="right" className="font-bold text-white"/>
+                                                            <div className="col-resizer" onMouseDown={(e) => startResize(e, 'price')}></div>
+                                                        </th>
+                                                        <th className="relative py-2.5 text-right text-[11px] font-bold text-white-print text-white tracking-widest" style={{width: colWidths.amount}}>
+                                                            <EditableText value={tableHeaders.amount} onChange={v => setTableHeaders(p=>({...p, amount: v}))} align="right" className="font-bold text-white"/>
+                                                            <div className="col-resizer" onMouseDown={(e) => startResize(e, 'amount')}></div>
+                                                        </th>
+                                                        <th className="relative py-2.5 text-left text-[11px] font-bold text-white-print text-white pl-4 tracking-widest" style={{width: colWidths.note}}>
+                                                            <EditableText value={tableHeaders.note} onChange={v => setTableHeaders(p=>({...p, note: v}))} className="font-bold text-white"/>
+                                                            <div className="col-resizer" onMouseDown={(e) => startResize(e, 'note')}></div>
+                                                        </th>
+                                                        <th className="w-6 no-print bg-transparent"></th>
+                                                    </tr>
+                                                    <tr className="h-3 border-none"></tr>
+                                                </thead>
+                                                <tbody className="font-serif text-sm text-gray-700">
+                                                    {pageItems.map((item, idx) => {
+                                                        const globalIdx = pageIndex * ITEMS_PER_PAGE + idx;
+                                                        return (
+                                                            <tr
+                                                                key={item.id}
+                                                                className="group hover:bg-gray-50 transition-colors border-b border-gray-100"
+                                                                draggable
+                                                                onDragStart={(e) => onItemDragStart(e, globalIdx)}
+                                                                onDragEnter={(e) => onItemDragEnter(e, globalIdx)}
+                                                                onDragEnd={onDragEnd}
+                                                                onDragOver={(e) => e.preventDefault()}
+                                                            >
+                                                                <td className="no-print text-center align-top pt-4 hover-controls cursor-grab active:cursor-grabbing">
+                                                                    <Icons.Drag />
+                                                                </td>
+
+                                                                <td className="py-3 text-center text-gray-400 font-sans-tc align-top pt-4">{globalIdx + 1}</td>
+
+                                                                <td className="py-3 pl-3 align-top">
+                                                                    <EditableText
+                                                                        value={item.name}
+                                                                        onChange={(v) => updateItem(item.id, 'name', v)}
+                                                                        multiline={true}
+                                                                        className="font-bold text-gray-900 leading-relaxed"
+                                                                    />
+                                                                </td>
+                                                                <td className="py-3 align-top pt-4">
+                                                                    <EditableText value={item.qty} onChange={(v) => updateItem(item.id, 'qty', Number(v))} align="right" className="font-sans-tc" />
+                                                                </td>
+                                                                <td className="py-3 align-top pt-4">
+                                                                    <EditableText value={item.unit} onChange={(v) => updateItem(item.id, 'unit', v)} align="center" className="font-sans-tc" />
+                                                                </td>
+                                                                <td className="py-3 align-top pt-4">
+                                                                    <EditableText value={item.price} onChange={(v) => updateItem(item.id, 'price', Number(v))} align="right" className="font-sans-tc" />
+                                                                </td>
+                                                                <td className="py-3 text-right font-medium text-black font-sans-tc align-top pt-4 pr-1">
+                                                                    {Math.round(item.qty * item.price).toLocaleString()}
+                                                                </td>
+                                                                <td className="py-3 pl-4 align-top pt-4">
+                                                                    <EditableText value={item.note} onChange={(v) => updateItem(item.id, 'note', v)} className="text-xs text-gray-500 font-sans-tc" />
+                                                                </td>
+
+                                                                <td className="no-print text-center align-top pt-4">
+                                                                    <button onClick={() => removeItem(item.id)} className="text-gray-300 hover:text-red-500 hover-controls p-1">
+                                                                        <Icons.Trash />
+                                                                    </button>
+                                                                </td>
+                                                            </tr>
+                                                        );
+                                                    })}
+                                                </tbody>
+                                            </table>
+
+                                            {isLastPage && (
+                                                <button
+                                                    onClick={addItem}
+                                                    className="mt-6 w-full py-2 border border-dashed border-[#d0d0d0] text-[10px] text-gray-400 hover:text-[#C5882B] hover:border-[#C5882B] transition-all no-print font-sans-tc tracking-widest uppercase flex items-center justify-center gap-2 opacity-60 hover:opacity-100"
+                                                >
+                                                    <Icons.Plus /> 新增項目
+                                                </button>
+                                            )}
+                                        </div>
+
+                                        {/* 頁尾區塊 */}
+                                        {isLastPage ? (
+                                            <div className="mt-auto pt-8 border-t border-gray-100 grid grid-cols-[1.6fr_1fr] gap-12">
+
+                                                <div className="flex flex-col gap-8">
+                                                    {/* 匯款資訊 (出貨單隱藏) */}
+                                                    {docType === 'quotation' && (
+                                                        <div className="bg-print-gray bg-[#f8f8f8] p-5 border-l-4 border-[#C5882B]">
+                                                            <div className="mb-3">
+                                                                <h4 className="text-xs font-bold text-[#8B5E3C] tracking-widest font-sans-tc uppercase">Payment Info</h4>
+                                                            </div>
+                                                            <div className="text-sm text-gray-700 font-sans-tc space-y-1.5 pl-1">
+                                                                <EditableText value={footer.bankName} onChange={(v) => setFooter({...footer, bankName: v})} className="font-bold" />
+                                                                <div className="flex items-center gap-4">
+                                                                    <span className="text-gray-400 text-xs w-8">戶名</span>
+                                                                    <EditableText value={footer.accountName} onChange={(v) => setFooter({...footer, accountName: v})} />
+                                                                </div>
+                                                                <div className="flex items-center gap-4">
+                                                                    <span className="text-gray-400 text-xs w-8">帳號</span>
+                                                                    <EditableText value={footer.bankAccount} onChange={(v) => setFooter({...footer, bankAccount: v})} className="tracking-wider font-medium" />
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    )}
+
+                                                    <div>
+                                                        <div className="mb-2 text-xs font-bold text-gray-400 font-sans-tc">
+                                                            <EditableText value={footer.notesTitle} onChange={(v) => setFooter({...footer, notesTitle: v})} />
+                                                        </div>
+                                                        <EditableText
+                                                            value={footer.notes}
+                                                            onChange={(v) => setFooter({...footer, notes: v})}
+                                                            multiline={true}
+                                                            className="text-[11px] text-gray-500 font-sans-tc leading-relaxed"
+                                                        />
+                                                    </div>
+                                                </div>
+
+                                                <div className="flex flex-col justify-between">
+                                                    {/* 金額總計 (出貨單隱藏金額，保留收款確認) */}
+                                                    {docType === 'quotation' ? (
+                                                        <div className="bg-[#fffdf5] p-6 border border-[#f0e6d2] rounded-sm">
+                                                            <div className="flex justify-between items-center mb-2">
+                                                                <span className="text-xs text-gray-500 font-sans-tc">銷售金額</span>
+                                                                <span className="font-serif font-medium text-lg">{subtotal.toLocaleString()}</span>
+                                                            </div>
+
+                                                            <div className="flex justify-between items-center mb-4 pb-4 border-b border-dashed border-[#e0cfb1]">
+                                                                <label className="flex items-center gap-2 cursor-pointer no-print group select-none">
+                                                                    <div className={`w-3 h-3 border rounded-sm flex items-center justify-center transition ${isTaxable ? 'bg-[#C5882B] border-[#C5882B]' : 'border-gray-300 group-hover:border-[#C5882B]'}`}>
+                                                                        {isTaxable && <Icons.Check />}
+                                                                    </div>
+                                                                    <input type="checkbox" checked={isTaxable} onChange={(e) => setIsTaxable(e.target.checked)} className="hidden" />
+                                                                    <span className="text-xs text-gray-400 font-sans-tc">營業稅 (5%)</span>
+                                                                </label>
+                                                                <span className="text-xs text-gray-400 font-sans-tc hidden print:inline">營業稅 (5%)</span>
+                                                                <span className="font-serif font-medium text-lg">{tax.toLocaleString()}</span>
+                                                            </div>
+
+                                                            <div className="flex justify-between items-end mb-1">
+                                                                <span className="text-sm font-bold text-[#8B5E3C] font-sans-tc">總計</span>
+                                                                <span className="font-serif text-3xl font-bold text-black tracking-tight">$ {total.toLocaleString()}</span>
+                                                            </div>
+                                                            <div className="text-right text-xs text-gray-400 font-sans-tc tracking-widest">{numberToChinese(total)}</div>
+                                                        </div>
+                                                    ) : (
+                                                        // 出貨單專用收款確認 (正方形勾選框)
+                                                        <div className="bg-[#fffdf5] p-4 border border-[#f0e6d2] rounded-sm mb-6">
+                                                            <div className="flex flex-col gap-2 mb-3">
+
+                                                                <div className="flex items-center justify-between">
+                                                                    {/* 螢幕操作: 已全額收款 */}
+                                                                    <div
+                                                                        className="flex items-center gap-2 cursor-pointer no-print select-none"
+                                                                        onClick={() => setPaymentStatus({...paymentStatus, isFullPaid: !paymentStatus.isFullPaid, isBalancePaid: false})}
+                                                                    >
+                                                                        <div className={`w-3 h-3 border rounded-sm flex items-center justify-center transition
+                                                                            ${paymentStatus.isFullPaid ? 'bg-[#C5882B] border-[#C5882B]' : 'border-gray-300'}`}>
+                                                                            {paymentStatus.isFullPaid && <Icons.Check className="text-white w-2.5 h-2.5" />}
+                                                                        </div>
+                                                                        <span className="text-xs font-bold text-[#8B5E3C]">已全額收款</span>
+                                                                    </div>
+
+                                                                    {/* 列印顯示: 已全額收款 */}
+                                                                    <div className="hidden print:block">
+                                                                        {paymentStatus.isFullPaid && (
+                                                                            <span className="text-xs font-bold text-[#8B5E3C]">已全額收款</span>
+                                                                        )}
+                                                                    </div>
+                                                                </div>
+
+                                                                <div className="flex items-center justify-between flex-wrap gap-1">
+                                                                    {/* 螢幕操作: 尾款結清 */}
+                                                                    <div
+                                                                        className="flex items-center gap-2 cursor-pointer no-print select-none"
+                                                                        onClick={() => setPaymentStatus({...paymentStatus, isBalancePaid: !paymentStatus.isBalancePaid, isFullPaid: false})}
+                                                                    >
+                                                                        <div className={`w-3 h-3 border rounded-sm flex items-center justify-center transition
+                                                                            ${paymentStatus.isBalancePaid ? 'bg-[#C5882B] border-[#C5882B]' : 'border-gray-300'}`}>
+                                                                            {paymentStatus.isBalancePaid && <Icons.Check className="text-white w-2.5 h-2.5" />}
+                                                                        </div>
+                                                                        <span className="text-xs font-bold text-[#8B5E3C]">尾款結清</span>
+                                                                    </div>
+
+                                                                    {/* 螢幕輸入: 尾款金額 */}
+                                                                    {paymentStatus.isBalancePaid && (
+                                                                         <div className="flex items-center gap-1 border-b border-[#e0cfb1] no-print">
+                                                                            <span className="text-[10px] text-gray-500 font-serif">NT$</span>
+                                                                            <input
+                                                                                type="text"
+                                                                                value={paymentStatus.balanceAmount}
+                                                                                onChange={(e) => setPaymentStatus({...paymentStatus, balanceAmount: e.target.value})}
+                                                                                className="w-16 text-xs font-medium text-right bg-transparent outline-none p-0"
+                                                                                placeholder="金額"
+                                                                            />
+                                                                        </div>
+                                                                    )}
+
+                                                                    {/* 列印顯示: 尾款結清 + 金額 */}
+                                                                    <div className="hidden print:block">
+                                                                        {paymentStatus.isBalancePaid && (
+                                                                            <span className="text-xs font-bold text-[#8B5E3C]">尾款結清：NT$ {paymentStatus.balanceAmount}</span>
+                                                                        )}
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+
+                                                            <div className="flex items-center justify-end gap-2 border-t border-dashed border-[#e0cfb1] pt-2">
+                                                                <span className="text-xs text-gray-400 print:text-gray-800">收款日期:</span>
+                                                                <input
+                                                                    type="date"
+                                                                    value={paymentStatus.paidDate}
+                                                                    onChange={(e) => setPaymentStatus({...paymentStatus, paidDate: e.target.value})}
+                                                                    className="text-xs font-medium text-gray-700 bg-transparent border-b border-gray-300 w-24 text-right no-print"
+                                                                />
+                                                                 {/* 列印用: 日期 */}
+                                                                <span className="hidden print:inline-block border-b border-gray-400 w-24 h-4 text-xs text-right font-medium">
+                                                                    {paymentStatus.paidDate}
+                                                                </span>
+                                                            </div>
+                                                        </div>
+                                                    )}
+
+                                                    <div className="mt-8">
+                                                        {docType === 'quotation' ? (
+                                                            <div className="grid grid-cols-2 gap-8">
+                                                                <div className="text-center group">
+                                                                    <div className="h-12 border-b border-gray-300 mb-2 group-hover:border-gray-400 transition"></div>
+                                                                    <div className="text-xs font-bold text-gray-700 tracking-widest">客戶簽名 (Client)</div>
+                                                                    <div className="text-[9px] text-gray-400 mt-0.5">同意報價內容</div>
+                                                                </div>
+                                                                <div className="text-center group">
+                                                                    <div className="h-12 border-b border-gray-300 mb-2 group-hover:border-gray-400 transition"></div>
+                                                                    <div className="text-xs font-bold text-gray-700 tracking-widest">收款人簽名 (Receiver)</div>
+                                                                    <div className="text-[9px] text-gray-400 mt-0.5">確認收到款項</div>
+                                                                </div>
+                                                            </div>
+                                                        ) : (
+                                                            <div className="flex flex-col gap-4">
+                                                                {/* 客戶簽收區 */}
+                                                                <div className="border border-gray-300 rounded p-4 relative group hover:border-[#8B5E3C] transition">
+                                                                    <div className="text-xs font-bold text-gray-700 tracking-widest mb-4">客戶簽收 (Client Signature)</div>
+
+                                                                    <div className="h-12 border-b border-gray-300 mb-2"></div>
+
+                                                                    <div className="flex justify-between items-end mt-2">
+                                                                        <div className="flex gap-2 items-center">
+                                                                            <span className="text-[10px] text-gray-400 print:text-gray-800">日期:</span>
+                                                                             {/* 螢幕輸入日期 */}
+                                                                            <input
+                                                                                type="date"
+                                                                                value={signOffStatus.signDate}
+                                                                                onChange={(e) => setSignOffStatus({...signOffStatus, signDate: e.target.value})}
+                                                                                className="text-xs bg-transparent border-b border-gray-200 w-24 no-print"
+                                                                            />
+                                                                            {/* 列印用手寫線: _______ / _______ / _______ */}
+                                                                            <div className="hidden print:flex gap-1 items-end text-xs font-medium text-gray-800">
+                                                                                 <span className="border-b border-gray-400 w-8 h-4 inline-block"></span>
+                                                                                 <span>/</span>
+                                                                                 <span className="border-b border-gray-400 w-8 h-4 inline-block"></span>
+                                                                                 <span>/</span>
+                                                                                 <span className="border-b border-gray-400 w-8 h-4 inline-block"></span>
+                                                                            </div>
+                                                                        </div>
+
+                                                                        {/* 檢查無誤勾選框 */}
+                                                                        <div
+                                                                            className="flex items-center gap-1 cursor-pointer select-none"
+                                                                            onClick={() => setSignOffStatus({...signOffStatus, checkedOK: !signOffStatus.checkedOK})}
+                                                                        >
+                                                                            <div className={`w-3 h-3 border rounded-sm flex items-center justify-center transition
+                                                                                ${signOffStatus.checkedOK
+                                                                                    ? 'bg-[#C5882B] border-[#C5882B] text-white print:bg-black print:border-black'
+                                                                                    : 'border-gray-300 print:border-gray-800'
+                                                                                }`}>
+                                                                                {signOffStatus.checkedOK && <Icons.Check />}
+                                                                            </div>
+                                                                            <span className="text-[10px] text-gray-500 print:text-gray-800">檢查無誤</span>
+                                                                        </div>
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                        )}
+
+                                                        <div className="mt-8 text-right flex flex-col items-end gap-1 pt-4 border-t border-gray-50">
+                                                            <div className="flex gap-2 text-xs font-bold text-gray-800 font-sans-tc">
+                                                                <span className="text-gray-400 font-normal">專案人員</span>
+                                                                <EditableText value={footer.contactPerson} onChange={(v) => setFooter({...footer, contactPerson: v})} align="right" />
+                                                            </div>
+                                                            <div className="flex gap-2 text-[10px] text-gray-400 tracking-wider">
+                                                                <EditableText value={footer.email} onChange={(v) => setFooter({...footer, email: v})} align="right" />
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        ) : (
+                                            <div className="mt-auto h-8 flex items-end justify-center text-[10px] text-gray-300 border-t border-gray-100 font-sans-tc">
+                                                - 接續下一頁 -
+                                            </div>
+                                        )}
+                                    </div>
+                                </div>
+                            );
+                        })}
+                    </div>
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
